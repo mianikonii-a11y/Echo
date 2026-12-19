@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Эхо Смерти — Глава 1 (Пиксельная RPG)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" width="960" height="580"></canvas>
+
+    <!-- Верхний HUD -->
+    <div id="topHud">
+      <div class="hud-card left">
+        <div class="hud-row">
+          <span id="hudTime">☀ День 1 • 09:00</span>
+          <span id="hudMap" class="hud-map">Зал Смерти</span>
+        </div>
+        <div id="hudObj" class="hud-obj">Выслушай светлое существо</div>
+      </div>
+
+      <div class="hud-card mid">
+        <div class="need"><span>Сытость</span><div class="bar-bg"><div id="barHunger" class="bar-fill hunger"></div></div></div>
+        <div class="need"><span>Гигиена</span><div class="bar-bg"><div id="barHygiene" class="bar-fill hygiene"></div></div></div>
+        <div class="need"><span>Бодрость</span><div class="bar-bg"><div id="barEnergy" class="bar-fill energy"></div></div></div>
+      </div>
+
+      <div class="hud-card right">
+        <div class="mini-stats">
+          <span>💪 <b id="statMuscle">1</b></span>
+          <span>❄ <b id="statMagic">1</b></span>
+          <span class="hw-pill">ДЗ: <b id="statHw" class="hw-bad">Не сдана!</b></span>
+        </div>
+        <div class="hud-btns">
+          <button id="btnGadget" class="top-btn">📱 Гаджет [G]</button>
+          <button id="btnRel" class="top-btn">♥ Команда [R]</button>
+          <button id="btnMute" class="top-btn icon" title="Звук">🔊</button>
+          <button id="btnReset" class="top-btn icon" title="Начать заново">↺</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Подсказка взаимодействия [E] -->
+    <button id="promptBadge" class="prompt hidden">[E] Поговорить</button>
+
+    <!-- Всплывающие уведомления -->
+    <div id="toastBox" class="toast"></div>
+
+    <!-- Диалоговое окно в духе Deltarune / Omori -->
+    <div id="dlgBox" class="dlg-box hidden">
+      <canvas id="dlgPortrait" width="128" height="128" class="dlg-port"></canvas>
+      <div class="dlg-main">
+        <div id="dlgName" class="dlg-name"></div>
+        <div id="dlgText" class="dlg-text"></div>
+        <div id="dlgChoices" class="dlg-choices"></div>
+        <button id="dlgNext" class="dlg-next">Далее [Пробел]</button>
+      </div>
+    </div>
+
+    <!-- Окно отношений -->
+    <div id="relModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>♥ Отношения в команде «Эхо»</h2>
+          <button id="btnCloseRel" class="close-btn">✕</button>
+        </div>
+        <div id="relList" class="rel-list"></div>
+      </div>
+    </div>
+
+    <!-- Гаджет с домашкой -->
+    <div id="gadgetModal" class="modal hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <h2>📱 Гаджет «Академии» — Домашка</h2>
+          <button id="btnCloseGadget" class="close-btn">✕</button>
+        </div>
+        <div id="gadgetBody" class="gadget-body"></div>
+      </div>
+    </div>
+
+    <!-- Кристалльный лифт -->
+    <div id="liftModal" class="modal hidden">
+      <div class="modal-card narrow">
+        <div class="modal-head">
+          <h2>💎 Кристалльный лифт базы</h2>
+          <button id="btnCloseLift" class="close-btn">✕</button>
+        </div>
+        <div class="stack">
+          <button id="btnLift1" class="menu-btn">1 этаж — Гостиная, кухня, выход во двор</button>
+          <button id="btnLift2" class="menu-btn">2 этаж — Жилые комнаты и кабинет Доминиана</button>
+          <button id="btnLift3" class="menu-btn">3 этаж — Арена, зал, оружейная и лаборатория</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Выбор соперника на арене -->
+    <div id="arenaModal" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>⚔ Главная арена — Спарринг</h2>
+          <button id="btnCloseArena" class="close-btn">✕</button>
+        </div>
+        <div id="arenaList" class="stack"></div>
+      </div>
+    </div>
+
+    <!-- Пошаговый бой -->
+    <div id="battleModal" class="modal hidden">
+      <div class="battle-card">
+        <div class="battle-arena">
+          <div class="fighter">
+            <canvas id="battlePlayerPortrait" width="128" height="128" class="battle-port"></canvas>
+            <div class="f-info">
+              <div class="f-name" style="color:#f59e56">Рейчел</div>
+              <div class="stat-label">HP: <span id="battlePlayerHpText"></span></div>
+              <div class="bar-bg"><div id="battlePlayerHpBar" class="bar-fill hp"></div></div>
+              <div class="stat-label">MP (Лёд): <span id="battlePlayerMpText"></span></div>
+              <div class="bar-bg"><div id="battlePlayerMpBar" class="bar-fill mp"></div></div>
+            </div>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="fighter right">
+            <div class="f-info">
+              <div id="battleEnemyName" class="f-name" style="color:#eef6ff"></div>
+              <div class="stat-label">HP: <span id="battleEnemyHpText"></span></div>
+              <div class="bar-bg"><div id="battleEnemyHpBar" class="bar-fill enemy"></div></div>
+            </div>
+            <canvas id="battleEnemyPortrait" width="128" height="128" class="battle-port"></canvas>
+          </div>
+        </div>
+        <div id="battleLog" class="battle-log"></div>
+        <div class="battle-actions">
+          <button id="btnActSlash" class="act-btn slash">⚔ Две катаны</button>
+          <button id="btnActIce" class="act-btn ice">❄ Магия льда (20 MP)</button>
+          <button id="btnActGuard" class="act-btn guard">🛡 Защита</button>
+          <button id="btnActFocus" class="act-btn focus">✦ Передышка (+MP/+HP)</button>
+          <button id="btnActFlee" class="act-btn flee">↩ Закончить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Затемнение переходов -->
+    <div id="fadeLayer" class="fade-layer"></div>
+
+    <!-- Титульный экран -->
+    <div id="titleScreen" class="title-screen">
+      <div class="title-panel">
+        <div class="subtitle">ПЛАНЕТА ТРИБУС • ГЛАВА 1</div>
+        <h1>ЭХО СМЕРТИ</h1>
+        <div id="titlePortraits" class="title-portraits"></div>
+        <p class="title-desc">Пиксельная сюжетная RPG с отношениями, потребностями, домашкой, тренировками и городом Трибус.</p>
+        <div class="title-btns">
+          <button id="btnStart" class="primary-btn">▶ Начать новую игру</button>
+          <button id="btnContinue" class="secondary-btn hidden">↻ Продолжить</button>
+        </div>
+          <div class="controls-hint">
+            Управление: <b>WASD / Стрелки</b> — ходить • <b>E / Пробел</b> — действие • <b>1/2/3</b> — выбор ответа • <b>G</b> — гаджет • <b>R</b> — команда
+          </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/pixelArt.js"></script>
+  <script src="js/maps.js"></script>
+  <script src="js/engine.js"></script>
+</body>
+</html>
